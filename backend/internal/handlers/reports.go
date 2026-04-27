@@ -207,3 +207,17 @@ func (h *ReportHandler) TrackReportsForCurrentUser(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"nim": nim, "data": result})
 }
+
+// FUNGSI BARU UNTUK DELETE
+func (h *ReportHandler) DeleteReport(c *gin.Context) {
+	id := c.Param("id")
+
+	// Menjalankan query DELETE pada Supabase berdasarkan ID
+	_, err := h.Supabase.Request("DELETE", "reports?id=eq."+id, nil)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete report: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Report deleted successfully"})
+}

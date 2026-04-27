@@ -38,6 +38,9 @@ func NewRouter(authHandler *handlers.AuthHandler, reportHandler *handlers.Report
 			adminReports.GET("", reportHandler.GetReports)
 			adminReports.GET("/:id", reportHandler.GetReport)
 			adminReports.PUT("/:id/status", reportHandler.UpdateReportStatus)
+
+			// ROUTE BARU UNTUK DELETE
+			adminReports.DELETE("/:id", reportHandler.DeleteReport)
 		}
 	}
 

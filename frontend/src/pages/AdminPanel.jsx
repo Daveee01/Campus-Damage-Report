@@ -5,6 +5,7 @@ function AdminPanel() {
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
   const [viewImage, setViewImage] = useState(null)
   const [selectedReport, setSelectedReport] = useState(null)
 
@@ -33,9 +34,28 @@ function AdminPanel() {
     }
   }
 
-  const filteredReports = filter === 'all'
-    ? reports
-    : reports.filter(r => r.status === filter)
+  // FUNGSI BARU UNTUK DELETE
+  const handleDeleteReport = async (reportId) => {
+    const confirmDelete = window.confirm("Are you sure you want to delete this report? This action cannot be undone.");
+    if (confirmDelete) {
+      try {
+        await reportService.deleteReport(reportId);
+        fetchReports(); // Refresh data setelah berhasil dihapus
+        setSelectedReport(null); // Tutup modal jika sedang terbuka
+      } catch (err) {
+        console.error('Failed to delete report:', err);
+        alert('Failed to delete the report. Check console for details.');
+      }
+    }
+  }
+
+  const uniqueCategories = ['all', ...new Set(reports.map(r => r.category).filter(Boolean))]
+
+  const filteredReports = reports.filter(r => {
+    const matchStatus = filter === 'all' || r.status === filter;
+    const matchCategory = categoryFilter === 'all' || r.category === categoryFilter;
+    return matchStatus && matchCategory;
+  })
 
   const getStatusClass = (status) => {
     const classes = {
@@ -79,8 +99,7 @@ function AdminPanel() {
         <p className="page-subtitle">Manage and track all campus damage reports</p>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-4" style={{ marginBottom: '2rem' }}>
+      <div className="grid grid-4" style={{ marginBottom: '2.5rem' }}>
         <div className="card" style={{ textAlign: 'center', padding: '1.5rem' }}>
           <div className="stat-number" style={{ fontSize: '2rem' }}>{stats.total}</div>
           <div className="stat-label">Total Reports</div>
@@ -99,35 +118,58 @@ function AdminPanel() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="status-filter">
-        <button
-          className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
-          onClick={() => setFilter('all')}
-        >
-          All ({stats.total})
-        </button>
-        <button
-          className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
-          onClick={() => setFilter('pending')}
-        >
-          Pending ({stats.pending})
-        </button>
-        <button
-          className={`filter-btn ${filter === 'in-progress' ? 'active' : ''}`}
-          onClick={() => setFilter('in-progress')}
-        >
-          In Progress ({stats.inProgress})
-        </button>
-        <button
-          className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
-          onClick={() => setFilter('completed')}
-        >
-          Completed ({stats.completed})
-        </button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: 600, color: 'var(--text-muted)', minWidth: '135px' }}>
+            Filter by Category:
+          </span>
+          <div className="status-filter" style={{ marginBottom: 0, flexWrap: 'wrap' }}>
+            {uniqueCategories.map(cat => (
+              <button
+                key={cat}
+                className={`filter-btn ${categoryFilter === cat ? 'active' : ''}`}
+                onClick={() => setCategoryFilter(cat)}
+                style={{ textTransform: 'capitalize' }}
+              >
+                {cat === 'all' ? 'All Categories' : cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: 600, color: 'var(--text-muted)', minWidth: '135px' }}>
+            Filter by Status:
+          </span>
+          <div className="status-filter" style={{ marginBottom: 0, flexWrap: 'wrap' }}>
+            <button
+              className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+              onClick={() => setFilter('all')}
+            >
+              All ({stats.total})
+            </button>
+            <button
+              className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
+              onClick={() => setFilter('pending')}
+            >
+              Pending ({stats.pending})
+            </button>
+            <button
+              className={`filter-btn ${filter === 'in-progress' ? 'active' : ''}`}
+              onClick={() => setFilter('in-progress')}
+            >
+              In Progress ({stats.inProgress})
+            </button>
+            <button
+              className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
+              onClick={() => setFilter('completed')}
+            >
+              Completed ({stats.completed})
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Reports Table */}
       {filteredReports.length === 0 ? (
         <div className="empty-state">
           <div className="empty-illustration">
@@ -136,7 +178,7 @@ function AdminPanel() {
             </svg>
           </div>
           <h3>No reports found</h3>
-          <p className="text-muted">No reports match the selected filter</p>
+          <p className="text-muted">No reports match the selected filters</p>
         </div>
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -151,7 +193,7 @@ function AdminPanel() {
                   <th>Reporter</th>
                   <th>Status</th>
                   <th>Date</th>
-                  <th style={{ width: '140px' }}>Actions</th>
+                  <th style={{ width: '150px' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -263,6 +305,17 @@ function AdminPanel() {
                             <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                           </svg>
                         </button>
+                        {/* TOMBOL DELETE BARU */}
+                        <button
+                          className="btn btn-sm btn-danger"
+                          onClick={() => handleDeleteReport(report.id)}
+                          title="Delete permanently"
+                          style={{ background: '#EF4444', color: 'white', border: 'none' }}
+                        >
+                          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -273,7 +326,7 @@ function AdminPanel() {
         </div>
       )}
 
-      {/* Image Viewer Modal */}
+      {/* Modal View Image */}
       {viewImage && (
         <div className="modal-overlay" onClick={() => setViewImage(null)}>
           <div className="modal" style={{ maxWidth: '90vw', maxHeight: '90vh', padding: '0.5rem' }} onClick={(e) => e.stopPropagation()}>
@@ -289,7 +342,7 @@ function AdminPanel() {
         </div>
       )}
 
-      {/* Report Detail Modal */}
+      {/* Modal Report Detail */}
       {selectedReport && (
         <div className="modal-overlay" onClick={() => setSelectedReport(null)}>
           <div className="modal" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
@@ -307,6 +360,7 @@ function AdminPanel() {
             )}
             
             <div className="report-detail-info">
+              {/* ... Isi detail lainnya tetap sama ... */}
               <div className="report-detail-item">
                 <div className="report-detail-icon">
                   <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -364,29 +418,28 @@ function AdminPanel() {
 
             <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.5rem' }}>
               {selectedReport.status === 'pending' && (
-                <button
-                  className="btn btn-primary"
-                  onClick={() => handleStatusUpdate(selectedReport.id, 'in-progress')}
-                >
+                <button className="btn btn-primary" onClick={() => handleStatusUpdate(selectedReport.id, 'in-progress')}>
                   Start Working
                 </button>
               )}
               {selectedReport.status === 'in-progress' && (
-                <button
-                  className="btn btn-success"
-                  onClick={() => handleStatusUpdate(selectedReport.id, 'completed')}
-                >
+                <button className="btn btn-success" onClick={() => handleStatusUpdate(selectedReport.id, 'completed')}>
                   Mark Completed
                 </button>
               )}
               {selectedReport.status !== 'completed' && selectedReport.status !== 'rejected' && (
-                <button
-                  className="btn btn-danger"
-                  onClick={() => handleStatusUpdate(selectedReport.id, 'rejected')}
-                >
+                <button className="btn btn-danger" onClick={() => handleStatusUpdate(selectedReport.id, 'rejected')}>
                   Reject
                 </button>
               )}
+              {/* Tombol Delete di dalam Modal */}
+              <button 
+                className="btn" 
+                style={{ background: '#EF4444', color: 'white', marginLeft: 'auto' }} 
+                onClick={() => handleDeleteReport(selectedReport.id)}
+              >
+                Delete Report
+              </button>
             </div>
           </div>
         </div>

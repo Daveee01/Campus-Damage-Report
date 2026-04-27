@@ -76,6 +76,12 @@ export const reportService = {
     return response.data
   },
 
+  // FUNGSI BARU UNTUK DELETE
+  deleteReport: async (id) => {
+    const response = await api.delete(`/reports/admin/${id}`)
+    return response.data
+  },
+
   trackMyReports: async () => {
     const response = await api.get('/reports/track/me')
     return response.data
