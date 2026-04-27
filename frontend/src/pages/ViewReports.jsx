@@ -106,6 +106,10 @@ function ViewReports() {
                   alt={report.title}
                   className="report-card-img"
                   onClick={() => setViewImage(report.image_url)}
+                  loading="lazy"
+                  decoding="async"
+                  width="640"
+                  height="360"
                   style={{ cursor: 'pointer' }}
                 />
               )}

@@ -4,6 +4,7 @@ const API_URL = '/api'
 
 const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -75,8 +76,23 @@ export const reportService = {
     return response.data
   },
 
+  trackMyReports: async () => {
+    const response = await api.get('/reports/track/me')
+    return response.data
+  },
+
   trackReports: async (nim) => {
     const response = await api.get(`/reports/track/${nim}`)
+    return response.data
+  },
+
+  trackReportsFromSession: async () => {
+    const response = await api.get('/reports/track')
+    return response.data
+  },
+
+  setTrackSession: async (nim) => {
+    const response = await api.post('/reports/track/session', { nim })
     return response.data
   },
 }

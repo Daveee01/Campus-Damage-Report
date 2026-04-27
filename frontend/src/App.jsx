@@ -7,6 +7,7 @@ import SubmitReport from './pages/SubmitReport'
 import ViewReports from './pages/ViewReports'
 import TrackStatus from './pages/TrackStatus'
 import AdminPanel from './pages/AdminPanel'
+import ProfileDashboard from './pages/ProfileDashboard'
 import { useState, useEffect } from 'react'
 
 function ProtectedRoute({ children, adminOnly = false }) {
@@ -61,8 +62,22 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/track" element={<TrackStatus />} />
-          <Route path="/track/:nim" element={<TrackStatus />} />
+          <Route
+            path="/track"
+            element={
+              <ProtectedRoute>
+                <TrackStatus />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfileDashboard />
+              </ProtectedRoute>
+            }
+          />
           <Route 
             path="/admin" 
             element={

@@ -1,6 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { authService } from '../services/api'
 
 function Navbar() {
   const location = useLocation()
@@ -12,15 +11,16 @@ function Navbar() {
     const userData = localStorage.getItem('user')
     if (userData) {
       setUser(JSON.parse(userData))
+    } else {
+      setUser(null)
     }
   }, [location.pathname])
 
   const isActive = (path) => location.pathname === path ? 'active' : ''
 
-  const handleLogout = () => {
-    authService.logout()
-    setUser(null)
-    navigate('/login')
+  const handleOpenProfile = () => {
+    setMobileMenuOpen(false)
+    navigate('/profile')
   }
 
   return (
@@ -58,12 +58,14 @@ function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/submit" className={isActive('/submit')}>
-                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ marginRight: '4px' }}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Submit
-              </Link>
+              {user.role !== 'admin' && (
+                <Link to="/submit" className={isActive('/submit')}>
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" style={{ marginRight: '4px' }}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Submit
+                </Link>
+              )}
               {user.role === 'admin' && (
                 <Link to="/reports" className={isActive('/reports')}>Reports</Link>
               )}
@@ -71,7 +73,7 @@ function Navbar() {
               {user.role === 'admin' && (
                 <Link to="/admin" className={isActive('/admin')}>Admin</Link>
               )}
-              <button onClick={handleLogout} className="user-badge">
+              <button onClick={handleOpenProfile} className="user-badge" title="Open profile dashboard">
                 <div className="user-badge-icon">
                   {user.name?.charAt(0).toUpperCase()}
                 </div>

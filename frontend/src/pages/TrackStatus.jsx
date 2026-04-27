@@ -1,33 +1,31 @@
-import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { reportService } from '../services/api'
 
 function TrackStatus() {
-  const params = useParams()
-  const [nim, setNim] = useState(params.nim || '')
+  const userData = localStorage.getItem('user')
+  const user = userData ? JSON.parse(userData) : null
   const [reports, setReports] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [searched, setSearched] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [viewImage, setViewImage] = useState(null)
+  const [selectedReport, setSelectedReport] = useState(null)
 
-  const handleSearch = async (e) => {
-    e.preventDefault()
-    if (!nim) return
-
-    setLoading(true)
-    setError('')
-    setSearched(true)
-
-    try {
-      const data = await reportService.trackReports(nim)
-      setReports(data.data || [])
-    } catch (err) {
-      setError('Failed to fetch reports. Please try again.')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    const loadMyReports = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const data = await reportService.trackMyReports()
+        setReports(data.data || [])
+      } catch (err) {
+        setError(err.response?.data?.error || 'Failed to fetch your reports. Please try again.')
+      } finally {
+        setLoading(false)
+      }
     }
-  }
+
+    loadMyReports()
+  }, [])
 
   const getStatusClass = (status) => {
     const classes = {
@@ -79,35 +77,14 @@ function TrackStatus() {
     <div className="container" style={{ padding: '3rem 1.5rem' }}>
       <div className="page-header text-center mb-8">
         <h1 className="page-title">Track Your Reports</h1>
-        <p className="page-subtitle">Enter your NIM to view the status of your submitted reports</p>
+        <p className="page-subtitle">Viewing all submitted reports for {user?.name || 'your account'}</p>
       </div>
 
-      <div className="card" style={{ maxWidth: '500px', margin: '0 auto 2rem' }}>
-        <form onSubmit={handleSearch}>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Your NIM</label>
-            <div className="search-wrapper">
-              <input
-                type="text"
-                className="form-input"
-                value={nim}
-                onChange={(e) => setNim(e.target.value)}
-                placeholder="Enter your NIM"
-                required
-              />
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                {loading ? (
-                  <span className="spinner" style={{ width: '20px', height: '20px', borderWidth: '2px' }}></span>
-                ) : (
-                  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                )}
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
+      {loading && (
+        <div className="loading" style={{ minHeight: '160px' }}>
+          <div className="spinner"></div>
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-error" style={{ maxWidth: '500px', margin: '0 auto 1rem' }}>
@@ -115,7 +92,7 @@ function TrackStatus() {
         </div>
       )}
 
-      {searched && !loading && reports.length === 0 && (
+      {!loading && reports.length === 0 && (
         <div className="empty-state">
           <div className="empty-illustration">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
@@ -123,20 +100,27 @@ function TrackStatus() {
             </svg>
           </div>
           <h3>No reports found</h3>
-          <p className="text-muted">No reports found for NIM: {nim}</p>
+          <p className="text-muted">You have not submitted any reports yet.</p>
         </div>
       )}
 
-      {reports.length > 0 && (
+      {!loading && reports.length > 0 && (
         <div className="grid grid-2">
           {reports.map((report) => (
-            <div key={report.id} className="card report-card">
+            <div key={report.id} className="card report-card" onClick={() => setSelectedReport(report)} style={{ cursor: 'pointer' }}>
               {report.image_url && (
                 <img 
                   src={report.image_url} 
                   alt={report.title}
                   className="report-card-img"
-                  onClick={() => setViewImage(report.image_url)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setViewImage(report.image_url)
+                  }}
+                  loading="lazy"
+                  decoding="async"
+                  width="640"
+                  height="360"
                   style={{ cursor: 'pointer' }}
                 />
               )}
@@ -170,6 +154,17 @@ function TrackStatus() {
                   {formatDate(report.created_at)}
                 </span>
               </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ marginTop: '1rem' }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setSelectedReport(report)
+                }}
+              >
+                View Details
+              </button>
             </div>
           ))}
         </div>
@@ -186,6 +181,82 @@ function TrackStatus() {
             >
               Close
             </button>
+          </div>
+        </div>
+      )}
+
+      {selectedReport && (
+        <div className="modal-overlay" onClick={() => setSelectedReport(null)}>
+          <div className="modal" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">{selectedReport.title}</h2>
+              <button className="modal-close" onClick={() => setSelectedReport(null)}>&times;</button>
+            </div>
+
+            {selectedReport.image_url && (
+              <img
+                src={selectedReport.image_url}
+                alt={selectedReport.title}
+                className="report-detail-img"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+
+            <div className="report-detail-info">
+              <div className="report-detail-item">
+                <div className="report-detail-text">
+                  <h4>Status</h4>
+                  <p>
+                    <span className={`status-badge ${getStatusClass(selectedReport.status)}`}>
+                      {selectedReport.status.replace('-', ' ')}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="report-detail-item">
+                <div className="report-detail-text">
+                  <h4>Category</h4>
+                  <p>{selectedReport.category}</p>
+                </div>
+              </div>
+
+              <div className="report-detail-item">
+                <div className="report-detail-text">
+                  <h4>Location</h4>
+                  <p>{selectedReport.location}</p>
+                </div>
+              </div>
+
+              <div className="report-detail-item">
+                <div className="report-detail-text">
+                  <h4>Reporter</h4>
+                  <p>{selectedReport.reporter_name} ({selectedReport.reporter_nim})</p>
+                </div>
+              </div>
+
+              <div className="report-detail-item">
+                <div className="report-detail-text">
+                  <h4>Submitted At</h4>
+                  <p>{formatDate(selectedReport.created_at)}</p>
+                </div>
+              </div>
+
+              {selectedReport.updated_at && (
+                <div className="report-detail-item">
+                  <div className="report-detail-text">
+                    <h4>Last Updated</h4>
+                    <p>{formatDate(selectedReport.updated_at)}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ marginTop: '1rem' }}>
+              <h4 style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Description</h4>
+              <p style={{ color: 'var(--text)', lineHeight: 1.6 }}>{selectedReport.description}</p>
+            </div>
           </div>
         </div>
       )}

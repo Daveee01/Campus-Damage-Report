@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom'
 
 function Home() {
+  const rawUser = localStorage.getItem('user')
+  const user = rawUser ? JSON.parse(rawUser) : null
+
   return (
     <div>
       <div className="hero">
@@ -11,12 +14,19 @@ function Home() {
             move issues from spotted to solved.
           </p>
           <div className="hero-buttons">
-            <Link to="/submit" className="btn btn-secondary btn-lg" style={{ background: 'white', color: '#4F46E5' }}>
-              <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              Submit Report
-            </Link>
+            {user?.role !== 'admin' && (
+              <Link to="/submit" className="btn btn-secondary btn-lg" style={{ background: 'white', color: '#4F46E5' }}>
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Submit Report
+              </Link>
+            )}
+            {user?.role === 'admin' && (
+              <Link to="/admin" className="btn btn-secondary btn-lg" style={{ background: 'white', color: '#4F46E5' }}>
+                Open Dashboard
+              </Link>
+            )}
             <Link to="/track" className="btn btn-lg" style={{ background: 'rgba(255,255,255,0.2)', color: 'white', border: '2px solid white' }}>
               Track Progress
             </Link>
@@ -93,14 +103,16 @@ function Home() {
           <p className="section-subtitle mb-6" style={{ maxWidth: '100%' }}>
             Start with one issue you saw today. Keep the campus safe for everyone tomorrow.
           </p>
-          <div className="flex gap-4 justify-center">
-            <Link to="/register" className="btn btn-primary btn-lg">
-              Create Student Account
-            </Link>
-            <Link to="/login" className="btn btn-ghost btn-lg">
-              Admin Login
-            </Link>
-          </div>
+          {!user && (
+            <div className="flex gap-4 justify-center">
+              <Link to="/register" className="btn btn-primary btn-lg">
+                Create Student Account
+              </Link>
+              <Link to="/login" className="btn btn-ghost btn-lg">
+                Admin Login
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </div>

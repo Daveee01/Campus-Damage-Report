@@ -164,6 +164,10 @@ function AdminPanel() {
                           alt={report.title}
                           className="table-img-thumb"
                           onClick={() => setViewImage(report.image_url)}
+                          loading="lazy"
+                          decoding="async"
+                          width="96"
+                          height="96"
                         />
                       ) : (
                         <div style={{ 
@@ -222,7 +226,7 @@ function AdminPanel() {
                             onClick={() => handleStatusUpdate(report.id, 'in-progress')}
                             title="Start working"
                           >
-                            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                             </svg>
                           </button>
